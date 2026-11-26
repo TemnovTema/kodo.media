@@ -11,15 +11,7 @@ export const metadata: Metadata = {
 export default function TestsPage() {
   return (
     <section className="page-stack pt-2">
-      <header className="max-w-3xl space-y-5 pb-1 sm:space-y-6">
-        <h1 className="text-balance text-[clamp(2.65rem,5.6vw,5rem)] leading-[0.92] tracking-[-0.07em] text-[var(--color-text)]">
-          Тесты
-        </h1>
-        <p className="max-w-2xl text-base leading-8 text-[var(--color-text-soft)] md:text-lg">
-          Десять вопросов по одной рабочей теме. В конце получите разбор
-          ошибок и список действий для следующего прохода.
-        </p>
-      </header>
+      <h1 className="sr-only">Тесты</h1>
 
       <section aria-label="Каталог тестов">
         <div className="grid gap-5 md:grid-cols-2 md:gap-6 xl:gap-7">

@@ -1,109 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import type { MerchItem } from "@/lib/content";
-import { CarouselControls } from "@/components/carousel-controls";
 import { MerchCard } from "@/components/merch-card";
 
-type MerchShelfProps = {
-  items: MerchItem[];
-};
+const filters = ["Все", "Одежда", "Печатное"] as const;
 
-export function MerchShelf({ items }: MerchShelfProps) {
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(true);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) {
-      return;
-    }
-
-    const applyLayout = () => {
-      const styles = window.getComputedStyle(track);
-      const gap = Number.parseFloat(styles.gap || styles.columnGap || "0");
-      const paddingLeft = Number.parseFloat(styles.paddingLeft || "0");
-      const paddingRight = Number.parseFloat(styles.paddingRight || "0");
-      const cardsPerView = window.matchMedia("(min-width: 1100px)").matches
-        ? 3
-        : window.matchMedia("(min-width: 700px)").matches
-          ? 2
-          : 1;
-      const availableWidth =
-        track.clientWidth - paddingLeft - paddingRight - gap * (cardsPerView - 1);
-      const cardWidth = availableWidth / cardsPerView;
-
-      track.style.setProperty("--merch-card-width", `${Math.max(cardWidth, 0)}px`);
-    };
-
-    const updateScrollState = () => {
-      setCanScrollPrev(track.scrollLeft > 8);
-      setCanScrollNext(track.scrollLeft + track.clientWidth < track.scrollWidth - 8);
-    };
-
-    applyLayout();
-    updateScrollState();
-
-    const handleLayout = () => {
-      applyLayout();
-      updateScrollState();
-    };
-
-    const resizeObserver = new ResizeObserver(handleLayout);
-    resizeObserver.observe(track);
-
-    track.addEventListener("scroll", updateScrollState, { passive: true });
-    window.addEventListener("resize", handleLayout);
-
-    return () => {
-      resizeObserver.disconnect();
-      track.removeEventListener("scroll", updateScrollState);
-      window.removeEventListener("resize", handleLayout);
-    };
-  }, []);
-
-  const scrollByPage = (direction: -1 | 1) => {
-    const track = trackRef.current;
-    if (!track) {
-      return;
-    }
-
-    const styles = window.getComputedStyle(track);
-    const gap = Number.parseFloat(styles.gap || styles.columnGap || "0");
-    const card = track.querySelector<HTMLElement>("[data-merch-card]");
-    const cardWidth = card?.getBoundingClientRect().width ?? track.clientWidth;
-    const cardsPerStep = window.matchMedia("(min-width: 1100px)").matches
-      ? 3
-      : window.matchMedia("(min-width: 700px)").matches
-        ? 2
-        : 1;
-
-    track.scrollBy({
-      left: direction * (cardWidth + gap) * cardsPerStep,
-      behavior: "smooth",
-    });
-  };
+export function MerchShelf({ items }: { items: MerchItem[] }) {
+  const [filter, setFilter] = useState<(typeof filters)[number]>("Все");
+  const visibleItems = items.filter(item => filter === "Все" || item.category === filter);
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-3 sm:gap-x-6">
-        <h2 className="whitespace-nowrap text-[clamp(1.25rem,3.2vw,3rem)] leading-[0.98] tracking-[-0.05em] text-[var(--color-text)]">
-          Мерч KODO
-        </h2>
-        <CarouselControls
-          canScrollPrev={canScrollPrev}
-          canScrollNext={canScrollNext}
-          onScrollPrev={() => scrollByPage(-1)}
-          onScrollNext={() => scrollByPage(1)}
-          label="Навигация по мерчу KODO"
-        />
-      </div>
-
-      <div ref={trackRef} className="merch-strip" aria-label="Мерч KODO">
-        {items.map((item) => (
-          <MerchCard key={item.id} item={item} />
+    <div>
+      <div role="group" aria-label="Категория товаров" className="mb-4 flex gap-4">
+        {filters.map(category => (
+          <button key={category} type="button" aria-pressed={filter === category}
+            onClick={() => setFilter(category)}
+            className="min-h-11 cursor-pointer text-xs uppercase text-[var(--color-text-muted)] hover:text-[var(--color-text-soft)] aria-pressed:text-[var(--color-text)]">
+            {category}
+          </button>
         ))}
+      </div>
+      <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-5 lg:grid-cols-4">
+        {visibleItems.map(item => <MerchCard key={item.slug} item={item} />)}
       </div>
     </div>
   );

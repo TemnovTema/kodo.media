@@ -1,116 +1,44 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { Article, Rubric } from "@/lib/content";
-import { CarouselControls } from "@/components/carousel-controls";
-import { CommunityCarouselArticle } from "@/components/community-carousel-article";
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { getArticleVisualAsset } from "@/lib/visual-assets";
 
-type CommunityArticleShelfProps = {
-  articles: Article[];
-  rubrics: Rubric[];
-};
+type Entry = { slug: string; title: string; tag: string };
 
-export function CommunityArticleShelf({
-  articles,
-  rubrics,
-}: CommunityArticleShelfProps) {
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const [canScrollPrev, setCanScrollPrev] = useState(false);
-  const [canScrollNext, setCanScrollNext] = useState(true);
-
-  useEffect(() => {
-    const track = trackRef.current;
-    if (!track) {
-      return;
-    }
-
-    const applyLayout = () => {
-      const styles = window.getComputedStyle(track);
-      const gap = Number.parseFloat(styles.gap || styles.columnGap || "0");
-      const paddingLeft = Number.parseFloat(styles.paddingLeft || "0");
-      const paddingRight = Number.parseFloat(styles.paddingRight || "0");
-      const cardsPerView = window.matchMedia("(min-width: 1100px)").matches
-        ? 3
-        : window.matchMedia("(min-width: 700px)").matches
-          ? 2
-          : 1;
-      const availableWidth =
-        track.clientWidth - paddingLeft - paddingRight - gap * (cardsPerView - 1);
-      const cardWidth = availableWidth / cardsPerView;
-
-      track.style.setProperty("--community-card-width", `${Math.max(cardWidth, 0)}px`);
-    };
-
-    const updateScrollState = () => {
-      setCanScrollPrev(track.scrollLeft > 8);
-      setCanScrollNext(track.scrollLeft + track.clientWidth < track.scrollWidth - 8);
-    };
-
-    applyLayout();
-    updateScrollState();
-
-    const handleLayout = () => {
-      applyLayout();
-      updateScrollState();
-    };
-
-    const resizeObserver = new ResizeObserver(handleLayout);
-    resizeObserver.observe(track);
-
-    track.addEventListener("scroll", updateScrollState, { passive: true });
-    window.addEventListener("resize", handleLayout);
-
-    return () => {
-      resizeObserver.disconnect();
-      track.removeEventListener("scroll", updateScrollState);
-      window.removeEventListener("resize", handleLayout);
-    };
-  }, []);
-
-  const scrollByPage = (direction: -1 | 1) => {
-    const track = trackRef.current;
-    if (!track) {
-      return;
-    }
-
-    const styles = window.getComputedStyle(track);
-    const gap = Number.parseFloat(styles.gap || styles.columnGap || "0");
-    const card = track.querySelector<HTMLElement>("[data-community-card]");
-    const cardWidth = card?.getBoundingClientRect().width ?? track.clientWidth;
-    const cardsPerStep = window.matchMedia("(min-width: 1100px)").matches
-      ? 3
-      : window.matchMedia("(min-width: 700px)").matches
-        ? 2
-        : 1;
-
-    track.scrollBy({
-      left: direction * (cardWidth + gap) * cardsPerStep,
-      behavior: "smooth",
-    });
-  };
+export function CommunityArticleShelf({ articles }: { articles: Entry[] }) {
+  const [selected, setSelected] = useState<string | null>(null);
+  const tags = [null, ...new Set(articles.map((article) => article.tag))];
+  const visible = articles.filter((article) => !selected || article.tag === selected);
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-3 sm:gap-x-6">
-        <h2 className="whitespace-nowrap text-[clamp(1.25rem,3.2vw,3rem)] leading-[0.98] tracking-[-0.05em] text-[var(--color-text)]">
-          Остальные статьи
-        </h2>
-        <CarouselControls
-          canScrollPrev={canScrollPrev}
-          canScrollNext={canScrollNext}
-          onScrollPrev={() => scrollByPage(-1)}
-          onScrollNext={() => scrollByPage(1)}
-          label="Навигация по остальным статьям"
-        />
+    <div className="mx-auto max-w-[70rem]">
+      <div role="group" aria-label="Фильтр по тегам" className="flex flex-wrap gap-2">
+        {tags.map((tag) => (
+          <button
+            key={tag ?? "all"}
+            type="button"
+            aria-pressed={selected === tag}
+            onClick={() => setSelected(tag)}
+            className="cursor-pointer rounded-full bg-[#1a181d] px-4 py-2 font-mono text-sm text-[var(--color-text-soft)] hover:text-[var(--color-text)] aria-pressed:bg-[var(--color-text)] aria-pressed:text-[#1a181d]"
+          >
+            {tag ?? "Все"}
+          </button>
+        ))}
       </div>
-
-      <div ref={trackRef} className="community-carousel" aria-label="Лента статей">
-        {articles.map((article) => (
-          <CommunityCarouselArticle
-            key={article.slug}
-            article={article}
-            rubric={rubrics.find((rubric) => rubric.slug === article.rubric)}
-          />
+      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:mt-20 lg:grid-cols-3 lg:gap-8">
+        {visible.map(({ slug, title, tag }) => (
+          <Link key={slug} href={`/articles/${slug}`} className="group overflow-hidden rounded-3xl bg-[#1a181d]">
+            <div className="relative aspect-video">
+              <Image src={getArticleVisualAsset(slug).src} alt="" fill unoptimized className="object-cover" />
+            </div>
+            <div className="p-6 lg:min-h-[14.75rem] lg:p-8">
+              <span className="inline-flex items-center rounded-full bg-black/35 px-4 py-2 font-mono text-sm leading-4">{tag}</span>
+              <h2 className="mt-3 font-sans! text-2xl font-normal leading-[1.04] tracking-[-0.025em]">{title}</h2>
+              <p className="mt-4 text-sm text-[var(--color-text-soft)]">Редакция KODO</p>
+            </div>
+          </Link>
         ))}
       </div>
     </div>

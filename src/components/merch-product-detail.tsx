@@ -22,10 +22,10 @@ export function MerchProductDetail({ item }: MerchProductDetailProps) {
       <section className="grid gap-8 lg:grid-cols-[minmax(0,1.15fr)_minmax(21rem,0.85fr)] lg:gap-14">
         <div className="min-w-0">
           <Link
-            href="/articles"
+            href="/merch"
             className="inline-flex min-h-11 items-center gap-2 font-mono text-[0.62rem] uppercase tracking-[0.16em] text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text)] md:min-h-0"
           >
-            <span aria-hidden="true">←</span> К мерчу
+            <span aria-hidden="true">←</span> В магазин
           </Link>
 
           <div className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_5rem]">
@@ -56,7 +56,7 @@ export function MerchProductDetail({ item }: MerchProductDetailProps) {
 
         <div className="flex min-w-0 flex-col justify-center lg:sticky lg:top-8 lg:self-start">
           <p className="font-mono text-[0.64rem] uppercase tracking-[0.18em] text-[var(--color-text-muted)]">
-            Мерч KODO
+            Коллекция KODO
           </p>
           <h1 className="mt-4 text-balance text-[clamp(2.7rem,4.8vw,5.2rem)] leading-[0.88] tracking-[-0.075em] text-[var(--color-text)]">
             {item.title}

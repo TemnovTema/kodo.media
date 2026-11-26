@@ -61,8 +61,8 @@ export default async function CommentsPage({ params }: CommentsPageProps) {
       <section>
         <div className="space-y-7">
           <div className="flex flex-wrap items-center gap-3 font-mono text-[0.64rem] uppercase tracking-[0.18em] text-[var(--color-text-muted)]">
-            <Link href="/articles" className="transition-colors hover:text-[var(--color-text)]">
-              Сообщество
+            <Link href="/blog" className="transition-colors hover:text-[var(--color-text)]">
+              Блог
             </Link>
             <span>/</span>
             <span>Обсуждение</span>

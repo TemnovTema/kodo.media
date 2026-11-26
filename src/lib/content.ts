@@ -164,6 +164,7 @@ export type DirectConversation = {
 };
 
 export type MerchItem = {
+  category: "Одежда" | "Печатное" | "Аксессуары";
   id: string;
   slug: string;
   title: string;
@@ -235,6 +236,7 @@ export const rubrics: Rubric[] = [
 export const merchItems: MerchItem[] = [
   {
     id: "merch-tee",
+    category: "Одежда",
     slug: "route-zero-tee",
     title: "Футболка Route Zero",
     summary: "Черная футболка с пиксельной планетой и цветовым кодом KODO.",
@@ -252,6 +254,7 @@ export const merchItems: MerchItem[] = [
   },
   {
     id: "merch-shopper",
+    category: "Аксессуары",
     slug: "signal-carry-shopper",
     title: "Шопер Signal Carry",
     summary: "Тёмный шопер с пиксельной траекторией и логотипом KODO.",
@@ -269,6 +272,7 @@ export const merchItems: MerchItem[] = [
   },
   {
     id: "merch-mug",
+    category: "Аксессуары",
     slug: "build-loop-mug",
     title: "Термокружка Build Loop",
     summary: "Стальная термокружка KODO объёмом 450 мл с герметичной крышкой.",
@@ -286,6 +290,7 @@ export const merchItems: MerchItem[] = [
   },
   {
     id: "merch-notebook",
+    category: "Печатное",
     slug: "prompt-field-notebook",
     title: "Блокнот Prompt Field",
     summary: "Блокнот A5 в точку: 96 страниц для схем, промтов и заметок.",
@@ -303,6 +308,7 @@ export const merchItems: MerchItem[] = [
   },
   {
     id: "merch-stickers",
+    category: "Печатное",
     slug: "kodo-sticker-pack",
     title: "Sticker Pack KODO",
     summary: "Двенадцать матовых виниловых наклеек с графикой KODO.",

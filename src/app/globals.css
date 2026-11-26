@@ -909,3 +909,50 @@ body[data-test-session="active"] .site-shell > :is(header, footer) {
     transition-duration: 0.01ms !important;
   }
 }
+
+.kodo-navigation { display:flex; gap:12px; }
+.kodo-nav-group { position:relative; }
+.kodo-nav-trigger { display:flex; align-items:center; gap:18px; padding:14px 18px; font-family:var(--font-mono); font-size:12px; text-transform:uppercase; letter-spacing:.12em; color:var(--color-text-muted); cursor:pointer; border-radius:24px; }
+.kodo-nav-trigger:hover,.kodo-nav-trigger[aria-expanded="true"] { background:var(--color-panel-strong); color:var(--color-text); }
+.kodo-nav-trigger[data-active="true"] { color:var(--color-text); }
+.kodo-nav-panel {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  left: 0;
+  width: max-content;
+  min-width: max(100%, 10rem);
+  padding: 12px 24px;
+  border-radius: 22px;
+  background: var(--color-surface);
+}
+@media (min-width: 768px) {
+  .site-header::after {
+    content: "";
+    position: absolute;
+    top: 100%;
+    inset-inline: 0;
+    height: 100dvh;
+    pointer-events: none;
+    background: var(--color-bg);
+    opacity: 0;
+    transition: opacity 180ms ease-out;
+  }
+  .site-header:has(.kodo-nav-trigger[aria-expanded="true"])::after {
+    opacity: .78;
+  }
+}
+.kodo-nav-panel::before { content:""; position:absolute; bottom:100%; left:0; width:100%; height:6px; }
+.kodo-nav-cards { display:flex; flex-direction:column; gap:8px; }
+.kodo-nav-card { display:flex; flex-direction:column; align-items:flex-start; padding:12px 0; border:0; background:transparent; transition:opacity .18s,transform .18s; }
+.kodo-nav-card:hover { background:transparent; border-color:transparent; transform:translateX(4px); }
+.kodo-nav-number,.kodo-nav-description { display:none; }
+.kodo-nav-title { font-family:var(--font-fugue),sans-serif; font-size:20px; line-height:1.15; color:var(--color-text); }
+.kodo-nav-all { display:inline-block; margin-top:24px; font-family:var(--font-mono); font-size:11px; text-transform:uppercase; letter-spacing:.14em; color:var(--color-text-muted); }
+.kodo-navigation.mobile { display:block; }
+.mobile .kodo-nav-trigger { width:100%; justify-content:space-between; padding:20px 0; font-size:15px; border-radius:0; }
+.mobile .kodo-nav-panel { position:static; padding:0 0 20px; box-shadow:none; }
+.mobile .kodo-nav-panel::before { display:none; }
+.mobile .kodo-nav-panel { width:auto; border:0; border-radius:0; background:transparent; }
+.mobile .kodo-nav-card { min-height:0; padding:12px 16px; }
+.mobile .kodo-nav-title { font-size:22px; }

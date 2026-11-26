@@ -2,35 +2,61 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   demoSessionEvent,
   demoSessionStorageKey,
 } from "@/lib/demo-session";
+import { libraryFolders } from "@/lib/content";
 import { SiteSearch } from "@/components/site-search";
 
-const navItems = [
-  { href: "/articles", label: "Сообщество", mobileLabel: "Статьи" },
-  { href: "/library", label: "Библиотека", mobileLabel: "Архив" },
-  { href: "/prompt-lab", label: "ПромтЛаб", mobileLabel: "Промт" },
-  { href: "/tests", label: "Тесты", mobileLabel: "Тесты" },
+const navGroups = [
+  { label: "Сообщество", items: [
+    { href: "/articles", label: "Статьи", description: "Материалы и опыт сообщества" },
+    { href: "/blog", label: "Блог", description: "Заметки и посты участников" },
+    { href: "/merch", label: "Магазин", description: "Вещи с характером KODO" },
+  ] },
+  { label: "Библиотека", items: libraryFolders.map(folder => ({
+    href: `/library/folder/${folder.slug}`, label: folder.title, description: folder.kicker,
+  })) },
+  { label: "Инструменты", items: [
+    { href: "/prompt-lab", label: "ПромтЛаб", description: "Подготовьте задачу для ИИ" },
+    { href: "/tests", label: "Тесты", description: "Проверьте знания и подход к работе" },
+  ] },
 ];
 
-const navGlyphFrames = [
-  { glyph: "[", color: "text-[var(--color-brand-blue)]" },
-  { glyph: "|", color: "text-[var(--color-brand-green)]" },
-  { glyph: "]", color: "text-[var(--color-brand-yellow)]" },
-  { glyph: "<", color: "text-[var(--color-brand-pink)]" },
-  { glyph: "/", color: "text-[var(--color-brand-blue)]" },
-  { glyph: ">", color: "text-[var(--color-brand-green)]" },
-  { glyph: "\\", color: "text-[var(--color-brand-yellow)]" },
-] as const;
-
-type NavGlyphExit = {
-  href: string;
-  frame: number;
-  previousFrame: number;
-};
+function HeaderNavigation({ mobile = false, onNavigate }: { mobile?: boolean; onNavigate?: () => void }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const pathname = usePathname();
+  return <nav aria-label={mobile ? "Мобильная навигация" : "Основная навигация"}
+    className={mobile ? "kodo-navigation mobile" : "kodo-navigation"}
+    onMouseLeave={() => { if (!mobile) setOpen(null); }}
+    onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(null); }}
+    onKeyDown={event => { if (event.key === "Escape" && open !== null) {
+      event.stopPropagation();
+      event.currentTarget.querySelectorAll<HTMLButtonElement>("button.kodo-nav-trigger")[open]?.focus();
+      setOpen(null);
+    } }}>
+    {navGroups.map((group, index) => <div key={group.label} className="kodo-nav-group"
+      onMouseEnter={() => { if (!mobile) setOpen(index); }}>
+      <button type="button" className="kodo-nav-trigger"
+        aria-expanded={open === index} aria-controls={`kodo-nav-${mobile ? "mobile" : "desktop"}-${index}`}
+        data-active={group.items.some(item => pathname.startsWith(item.href.split("#")[0]))}
+        onClick={() => setOpen(open === index ? null : index)}>
+        {group.label}<span aria-hidden="true">{open === index ? "−" : "+"}</span>
+      </button>
+      <div id={`kodo-nav-${mobile ? "mobile" : "desktop"}-${index}`} hidden={open !== index} className="kodo-nav-panel">
+        <div className="kodo-nav-cards">
+          {group.items.map((item) => <Link key={item.href} href={item.href} className="kodo-nav-trigger"
+            onClick={() => { setOpen(null); onNavigate?.(); }}>
+            {item.label}
+          </Link>)}
+        </div>
+        {index === 1 && <Link className="kodo-nav-trigger" href="/library" onClick={() => { setOpen(null); onNavigate?.(); }}>Вся библиотека →</Link>}
+      </div>
+    </div>)}
+  </nav>;
+}
 
 const authItem = { href: "/login", label: "Авторизироваться" };
 const profileItem = { href: "/profile", label: "Профиль" };
@@ -47,95 +73,15 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [hoveredNavHref, setHoveredNavHref] = useState<string | null>(null);
-  const [navGlyphFrame, setNavGlyphFrame] = useState(-1);
-  const [previousNavGlyphFrame, setPreviousNavGlyphFrame] = useState(-1);
-  const [leavingNavGlyph, setLeavingNavGlyph] = useState<NavGlyphExit | null>(null);
-  const navGlyphFrameRef = useRef(-1);
-  const previousNavGlyphFrameRef = useRef(-1);
-  const navGlyphExitTimeoutRef = useRef<number | undefined>(undefined);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
   const mobileMenuRef = useRef<HTMLDivElement>(null);
   const accountItem = isAuthenticated ? profileItem : authItem;
   const accountActive = isActive(pathname, accountItem.href);
 
-  const resetNavGlyphFrames = () => {
-    navGlyphFrameRef.current = -1;
-    previousNavGlyphFrameRef.current = -1;
-    setNavGlyphFrame(-1);
-    setPreviousNavGlyphFrame(-1);
-  };
-
-  const clearNavGlyphExit = () => {
-    if (navGlyphExitTimeoutRef.current !== undefined) {
-      window.clearTimeout(navGlyphExitTimeoutRef.current);
-      navGlyphExitTimeoutRef.current = undefined;
-    }
-
-    setLeavingNavGlyph(null);
-  };
-
-  const beginNavGlyphExit = (href: string) => {
-    if (navGlyphExitTimeoutRef.current !== undefined) {
-      window.clearTimeout(navGlyphExitTimeoutRef.current);
-    }
-
-    setLeavingNavGlyph({
-      href,
-      frame: navGlyphFrameRef.current,
-      previousFrame: previousNavGlyphFrameRef.current,
-    });
-    navGlyphExitTimeoutRef.current = window.setTimeout(() => {
-      setLeavingNavGlyph((current) => (current?.href === href ? null : current));
-      navGlyphExitTimeoutRef.current = undefined;
-    }, 360);
-  };
-
   const closeMobileMenu = () => {
     setIsMenuOpen(false);
     window.requestAnimationFrame(() => menuToggleRef.current?.focus());
   };
-
-  useEffect(() => {
-    if (
-      !hoveredNavHref ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-
-    const advanceGlyphFrame = () => {
-      const previousFrame = navGlyphFrameRef.current;
-      const nextFrame =
-        previousFrame < 0 ? 0 : (previousFrame + 1) % navGlyphFrames.length;
-
-      navGlyphFrameRef.current = nextFrame;
-      previousNavGlyphFrameRef.current = previousFrame;
-      setPreviousNavGlyphFrame(previousFrame);
-      setNavGlyphFrame(nextFrame);
-    };
-
-    let timer: number | undefined;
-    const startTimer = window.setTimeout(() => {
-      advanceGlyphFrame();
-      timer = window.setInterval(advanceGlyphFrame, 620);
-    }, 140);
-
-    return () => {
-      window.clearTimeout(startTimer);
-      if (timer !== undefined) {
-        window.clearInterval(timer);
-      }
-    };
-  }, [hoveredNavHref]);
-
-  useEffect(() => {
-    return () => {
-      if (navGlyphExitTimeoutRef.current !== undefined) {
-        window.clearTimeout(navGlyphExitTimeoutRef.current);
-      }
-    };
-  }, []);
 
   useEffect(() => {
     const syncSession = () => {
@@ -276,152 +222,7 @@ export function SiteHeader() {
             </Link>
           </div>
         </div>
-        <nav
-          aria-label="Основная навигация"
-          className="flex w-full min-w-0 items-center justify-between whitespace-nowrap md:w-auto md:flex-none md:flex-wrap md:justify-center md:gap-x-8 md:gap-y-2"
-          onMouseLeave={() => {
-            if (hoveredNavHref) {
-              beginNavGlyphExit(hoveredNavHref);
-            }
-            setHoveredNavHref(null);
-          }}
-        >
-          {navItems.map((item) => {
-            const active = isActive(pathname, item.href);
-            const isHovered = hoveredNavHref === item.href;
-            const isLeaving = leavingNavGlyph?.href === item.href && !isHovered;
-            const glyphFrameIndex = isLeaving
-              ? leavingNavGlyph.frame
-              : navGlyphFrame;
-            const previousGlyphFrameIndex = isLeaving
-              ? leavingNavGlyph.previousFrame
-              : previousNavGlyphFrame;
-            const showGlyphLayer = isHovered || isLeaving;
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-label={item.label}
-                onMouseEnter={() => {
-                  if (hoveredNavHref && hoveredNavHref !== item.href) {
-                    beginNavGlyphExit(hoveredNavHref);
-                  }
-                  if (leavingNavGlyph?.href === item.href) {
-                    clearNavGlyphExit();
-                  }
-                  resetNavGlyphFrames();
-                  setHoveredNavHref(item.href);
-                }}
-                className={`inline-flex min-h-10 items-center font-mono text-[0.6rem] uppercase tracking-[0.06em] transition-colors duration-300 ease-out md:text-[0.72rem] md:tracking-[0.24em] ${
-                  isHovered || active
-                    ? "text-[var(--color-text)]"
-                    : "text-[var(--color-text-muted)] hover:text-[var(--color-text-soft)]"
-                  }`}
-              >
-                <span
-                  className="header-nav-label relative inline-flex items-center"
-                  style={
-                    {
-                      "--header-nav-label-width": `calc(${item.label.length}ch + ${(item.label.length - 1) * 0.24}em)`,
-                    } as CSSProperties
-                  }
-                >
-                  <span className="md:hidden">{item.mobileLabel}</span>
-                  <span className="hidden md:inline">
-                    <span
-                      aria-hidden="true"
-                      className={`header-nav-base-label ${
-                        isHovered ? "header-nav-base-label-muted" : ""
-                      }`}
-                    >
-                      {item.label}
-                    </span>
-                    {showGlyphLayer ? (
-                      <span
-                        aria-hidden="true"
-                        className={`header-nav-glyph-layer ${
-                          isHovered
-                            ? "header-nav-glyph-layer-enter"
-                            : "header-nav-glyph-layer-exit"
-                        }`}
-                      >
-                        <span className="inline-flex gap-[0.06em] tracking-normal md:gap-[0.24em]">
-                        {Array.from(item.label).map((character, index) => {
-                          if (glyphFrameIndex < 0) {
-                            return (
-                              <span
-                                key={`${item.href}-${index}`}
-                                className="header-nav-character-cell text-[var(--color-text)]"
-                              >
-                                {character}
-                              </span>
-                            );
-                          }
-
-                          const glyphFrame = navGlyphFrames[
-                            (glyphFrameIndex + index * 2) % navGlyphFrames.length
-                          ];
-                          const previousGlyphFrame =
-                            previousGlyphFrameIndex < 0
-                              ? {
-                                  glyph: character,
-                                  color: "text-[var(--color-text)]",
-                                }
-                              : navGlyphFrames[
-                                  (previousGlyphFrameIndex + index * 2) %
-                                    navGlyphFrames.length
-                                ];
-
-                          return (
-                            <span
-                              key={`${item.href}-${index}`}
-                              className="header-nav-character-cell"
-                            >
-                              <span
-                                key={`out-${previousGlyphFrameIndex}`}
-                                className={`header-nav-character-out ${previousGlyphFrame.color}`}
-                                style={{ animationDelay: `${index * 16}ms` }}
-                              >
-                                {previousGlyphFrame.glyph}
-                              </span>
-                              <span
-                                key={`in-${glyphFrameIndex}`}
-                                className={`header-nav-character-in ${glyphFrame.color}`}
-                                style={{ animationDelay: `${index * 16}ms` }}
-                              >
-                                {glyphFrame.glyph}
-                              </span>
-                            </span>
-                          );
-                        })}
-                        </span>
-                      </span>
-                    ) : null}
-                  </span>
-                  {active ? (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="absolute -bottom-1 left-0 h-px w-full bg-[var(--color-text)] md:-bottom-2"
-                      />
-                      {showGlyphLayer ? (
-                        <span
-                          aria-hidden="true"
-                          className={`header-nav-underline-brand absolute -bottom-1 left-0 h-px w-full md:-bottom-2 ${
-                            isHovered
-                              ? "header-nav-underline-brand-active"
-                              : "header-nav-underline-brand-exit"
-                          }`}
-                        />
-                      ) : null}
-                    </>
-                  ) : null}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
+        <HeaderNavigation key={pathname} />
         <div className="hidden lg:flex lg:justify-end">
           <div className="flex items-center gap-3">
             <SiteSearch />
@@ -446,7 +247,7 @@ export function SiteHeader() {
           role="dialog"
           aria-modal="true"
           aria-label="Мобильная навигация"
-          className="fixed inset-0 z-50 flex min-h-[100dvh] flex-col bg-[var(--color-bg)] md:hidden"
+          className="fixed inset-0 z-50 overflow-y-auto flex min-h-[100dvh] flex-col bg-[var(--color-bg)] md:hidden"
         >
           <div className="site-frame flex min-h-14 items-center justify-between py-2">
             <Link href="/" aria-label="KODO" className="group inline-flex items-center" onClick={() => setIsMenuOpen(false)}>
@@ -478,36 +279,7 @@ export function SiteHeader() {
           </div>
 
           <div className="site-frame flex flex-1 flex-col justify-between pb-6 pt-8">
-            <nav aria-label="Мобильная навигация" className="border-t border-[var(--color-border)]">
-              {navItems.map((item, index) => {
-                const active = isActive(pathname, item.href);
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setIsMenuOpen(false)}
-                    className={`group flex min-h-20 items-center justify-between border-b border-[var(--color-border)] py-3 transition-colors ${
-                      active
-                        ? "text-[var(--color-text)]"
-                        : "text-[var(--color-text-soft)] hover:text-[var(--color-text)]"
-                    }`}
-                  >
-                    <span className="flex items-baseline gap-3">
-                      <span className="font-mono text-[0.6rem] tracking-[0.16em] text-[var(--color-text-muted)]">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                      <span className="font-display text-[clamp(2rem,10vw,3.4rem)] leading-none">
-                        {item.label}
-                      </span>
-                    </span>
-                    <span className="font-mono text-base transition-transform duration-200 group-hover:translate-x-1" aria-hidden="true">
-                      →
-                    </span>
-                  </Link>
-                );
-              })}
-            </nav>
+            <HeaderNavigation mobile onNavigate={() => setIsMenuOpen(false)} />
 
             <Link
               href={accountItem.href}
